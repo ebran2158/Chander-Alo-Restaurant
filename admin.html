@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — Chander Alo Cafe & Restaurant</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@600;700&family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+
+<style>
+  :root{ --black:#090b10; --panel:#12151c; --pink:#ff2f92; --green:#35ff7a; --amber:#ffb703; --cream:#f3ecdc; --cream-dim:#cfc7b6; }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--black); color:var(--cream); font-family:'Hind Siliguri','Poppins',sans-serif; min-height:100vh;}
+  h1,h2,h3{font-family:'Baloo Da 2';}
+  .wrap{max-width:900px; margin:0 auto; padding:24px 18px 60px;}
+  header{display:flex; justify-content:space-between; align-items:center; margin-bottom:26px; flex-wrap:wrap; gap:10px;}
+  header h1{color:var(--amber); font-size:1.3rem;}
+  header small{display:block; color:var(--cream-dim); font-size:.7rem; font-family:'Poppins';}
+  .btn{padding:10px 18px; border-radius:30px; font-family:'Poppins'; font-weight:600; font-size:.85rem; border:none; cursor:pointer;}
+  .btn-green{background:var(--green); color:#06110a;}
+  .btn-pink{background:transparent; border:1.5px solid var(--pink); color:var(--pink);}
+
+  /* login */
+  #loginBox{max-width:360px; margin:80px auto; background:var(--panel); padding:30px; border-radius:16px; border:1px solid rgba(255,255,255,.08);}
+  #loginBox h2{margin-bottom:16px; color:var(--cream); font-size:1.2rem;}
+  #loginBox input{width:100%; padding:11px 14px; margin-bottom:12px; border-radius:8px; border:1px solid rgba(255,255,255,.15); background:var(--black); color:var(--cream); font-family:'Poppins';}
+  #loginBox .btn{width:100%;}
+  #loginError{color:var(--pink); font-size:.82rem; margin-top:8px; min-height:18px;}
+
+  .tabs{display:flex; gap:10px; margin-bottom:20px;}
+  .tab{padding:8px 16px; border-radius:20px; font-family:'Poppins'; font-size:.82rem; background:var(--panel); color:var(--cream-dim); cursor:pointer; border:1px solid rgba(255,255,255,.08);}
+  .tab.active{background:var(--green); color:#06110a; border-color:var(--green);}
+
+  .order-card{background:var(--panel); border:1px solid rgba(255,255,255,.07); border-radius:14px; padding:16px 18px; margin-bottom:14px; position:relative;}
+  .order-card.pending{border-left:4px solid var(--amber);}
+  .order-card.served{border-left:4px solid var(--green); opacity:.6;}
+  .order-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .table-badge{background:rgba(255,47,146,.15); color:var(--pink); font-family:'Poppins'; font-weight:700; padding:5px 14px; border-radius:20px; font-size:.95rem;}
+  .time{font-family:'Poppins'; font-size:.75rem; color:var(--cream-dim);}
+  .order-items{list-style:none; margin:8px 0; font-size:.92rem;}
+  .order-items li{padding:3px 0; display:flex; justify-content:space-between; color:var(--cream-dim);}
+  .order-total{font-family:'Poppins'; font-weight:700; color:var(--amber); margin-top:8px;}
+  .serve-btn{margin-top:10px;}
+  #ordersWrap{min-height:100px;}
+  .empty{text-align:center; color:var(--cream-dim); padding:40px 0;}
+</style>
+</head>
+<body>
+
+<div id="loginBox">
+  <h2>🔐 Admin Login</h2>
+  <input type="email" id="email" placeholder="Admin email">
+  <input type="password" id="password" placeholder="Password">
+  <button class="btn btn-green" id="loginBtn">লগইন করুন</button>
+  <div id="loginError"></div>
+</div>
+
+<div class="wrap" id="dashboard" style="display:none;">
+  <header>
+    <div>
+      <h1>চাঁদের আলো — অর্ডার ড্যাশবোর্ড</h1>
+      <small>লাইভ টেবিল অর্ডার</small>
+    </div>
+    <button class="btn btn-pink" id="logoutBtn">লগ আউট</button>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-f="pending">পেন্ডিং</div>
+    <div class="tab" data-f="served">সার্ভ হয়েছে</div>
+    <div class="tab" data-f="all">সব</div>
+  </div>
+
+  <div id="ordersWrap"><div class="empty">লোড হচ্ছে...</div></div>
+</div>
+
+<script>
+const CFG = (typeof SITE_CONFIG !== 'undefined') ? SITE_CONFIG : null;
+if(!CFG || !CFG.firebase || CFG.firebase.apiKey === "YOUR_API_KEY"){
+  document.getElementById('loginBox').innerHTML = '<h2>⚠️ Firebase কনফিগ বসানো হয়নি</h2><p style="color:#cfc7b6; font-size:.85rem; line-height:1.6;">config.js ফাইলে আপনার Firebase প্রজেক্টের তথ্য বসান, তারপর এই পেজ আবার লোড করুন।</p>';
+} else {
+  firebase.initializeApp(CFG.firebase);
+  const auth = firebase.auth();
+  const db = firebase.firestore();
+
+  document.getElementById('loginBtn').addEventListener('click', ()=>{
+    const email = document.getElementById('email').value.trim();
+    const pass = document.getElementById('password').value;
+    auth.signInWithEmailAndPassword(email, pass).catch(err=>{
+      document.getElementById('loginError').textContent = 'লগইন ব্যর্থ হয়েছে: ' + err.message;
+    });
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', ()=> auth.signOut());
+
+  auth.onAuthStateChanged(user=>{
+    document.getElementById('loginBox').style.display = user ? 'none' : 'block';
+    document.getElementById('dashboard').style.display = user ? 'block' : 'none';
+    if(user) startListening();
+  });
+
+  let currentFilter='pending';
+  let allOrders=[];
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+      t.classList.add('active');
+      currentFilter = t.dataset.f;
+      render();
+    });
+  });
+
+  function startListening(){
+    db.collection('orders').orderBy('createdAt','desc').limit(100)
+      .onSnapshot(snap=>{
+        allOrders = snap.docs.map(d=>({id:d.id, ...d.data()}));
+        render();
+      }, err=>{
+        document.getElementById('ordersWrap').innerHTML = `<div class="empty">অর্ডার লোড করতে সমস্যা: ${err.message}</div>`;
+      });
+  }
+
+  function render(){
+    const wrap = document.getElementById('ordersWrap');
+    let list = allOrders;
+    if(currentFilter!=='all') list = allOrders.filter(o=>o.status===currentFilter);
+    if(list.length===0){ wrap.innerHTML = '<div class="empty">কোনো অর্ডার নেই।</div>'; return; }
+    wrap.innerHTML = list.map(o=>{
+      const time = o.createdAt && o.createdAt.toDate ? o.createdAt.toDate().toLocaleTimeString('bn-IN') : '';
+      const itemsHtml = (o.items||[]).map(i=>`<li><span>${i.name} × ${i.qty}</span><span>₹${i.qty*i.price}</span></li>`).join('');
+      return `<div class="order-card ${o.status}">
+        <div class="order-top">
+          <span class="table-badge">টেবিল ${o.table}</span>
+          <span class="time">${time}</span>
+        </div>
+        <ul class="order-items">${itemsHtml}</ul>
+        <div class="order-total">মোট ₹${o.total}</div>
+        ${o.status==='pending' ? `<button class="btn btn-green serve-btn" onclick="markServed('${o.id}')">✅ সার্ভ হয়েছে</button>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  window.markServed = function(id){
+    db.collection('orders').doc(id).update({status:'served'});
+  };
+}
+</script>
+</body>
+</html>
