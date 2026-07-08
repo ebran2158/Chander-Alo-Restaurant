@@ -6,8 +6,8 @@
 const SITE_CONFIG = {
   // রেস্টুরেন্টের সঠিক লোকেশন (Google Maps-এ পিন ড্রপ করে lat,lng কপি করুন)
   // এখন Haroa টাউনের আনুমানিক কো-অর্ডিনেট বসানো আছে — এটা বদলাতেই হবে
-  restaurantLat: 22.6068,
-  restaurantLng: 88.6786,
+  restaurantLat: 22.634556,
+  restaurantLng: 88.683466,
 
   // অর্ডার করতে হলে কাস্টমারকে রেস্টুরেন্টের কত কিমি-র মধ্যে থাকতে হবে
   maxOrderDistanceKm: 0.5,
