@@ -23,7 +23,7 @@ const SITE_CONFIG = {
 
   // Firebase কনফিগ (Chander Alo Restaurant প্রজেক্ট থেকে বসানো হয়েছে)
   firebase: {
-    apiKey: "AIzaSyDYIvB4jBQDoyo5sIoucVrUuwpQRuqASMQ",
+    apiKey: "AIzaSyDYIvB4jBQDoyo5sloucVrUuwpQRuqASMQ",
     authDomain: "chander-alo-restaurant.firebaseapp.com",
     projectId: "chander-alo-restaurant",
     storageBucket: "chander-alo-restaurant.firebasestorage.app",
